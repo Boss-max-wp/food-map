@@ -131,11 +131,12 @@ body.placing #addBtn,body.placing #listBar,body.placing #menuBtn,body.placing #l
   <div class="chips" id="chips"></div>
 </div>
 <div id="gpsMsg"></div>
+<div id="syncTag" style="position:fixed;right:12px;top:calc(var(--st) + 112px);z-index:501;background:#fff;border-radius:14px;padding:4px 10px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.25);display:none;color:#1e8e3e"></div>
 
 <button class="fab" id="locBtn" aria-label="回到我的位置"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.9 3A9 9 0 0 0 13 3.1V1h-2v2.1A9 9 0 0 0 3.1 11H1v2h2.1a9 9 0 0 0 7.9 7.9V23h2v-2.1a9 9 0 0 0 7.9-7.9H23v-2h-2.1zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg></button>
 <button class="fab" id="addBtn" aria-label="在目前位置新增"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></button>
 <button id="listBar"><svg width="20" height="20" viewBox="0 0 24 24" fill="#5f6368"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg><span>清單 <b id="cnt">0</b> 間</span></button>
-<button id="menuBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 12v7H5v-7H3v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2zm-6 .7 2.6-2.6 1.4 1.4-5 5-5-5 1.4-1.4 2.6 2.6V3h2z"/></svg>匯出 / 匯入</button>
+<button id="menuBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 12v7H5v-7H3v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2zm-6 .7 2.6-2.6 1.4 1.4-5 5-5-5 1.4-1.4 2.6 2.6V3h2z"/></svg>共用 / 備份</button>
 
 <div id="placeBar"><div class="pt"><b>拖曳灰色圖釘到店門口</b><span>位置越準，之後越不會搞錯分店</span></div><div class="pa"><button class="btn" id="placeCancel">取消</button><button class="btn pri" id="placeOk">就是這裡</button></div></div>
 <div class="scrim" id="scrim"></div>
@@ -186,7 +187,16 @@ body.placing #addBtn,body.placing #listBar,body.placing #menuBtn,body.placing #l
   <div class="grab"></div>
   <header><h2>備份與交換名單</h2><button class="ibtn" data-close aria-label="關閉"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button></header>
   <div class="body menu">
-    <p class="hint" style="margin:0 0 12px">資料存在這支手機的瀏覽器裡。換手機、清除瀏覽資料前記得先匯出。朋友傳來的檔案匯入後會合併，不會蓋掉你的。</p>
+    <div id="syncBox" style="background:#e8f0fe;border-radius:14px;padding:14px;margin-bottom:16px">
+      <b style="font-size:16px">☁ 共用名單（兩個人自動同步）</b>
+      <div id="syncOn" style="display:none"><p class="hint" style="margin:6px 0">已同步。群組代碼：<b id="syncCode" style="color:#1a73e8;font-size:15px"></b></p>
+        <button class="btn pri" id="inviteBtn" style="height:44px">複製邀請連結（傳給對方）</button>
+        <button class="btn" id="leaveBtn" style="height:44px">離開共用</button></div>
+      <div id="syncOff"><p class="hint" style="margin:6px 0">建立一個共用名單，把邀請連結傳給對方，兩支手機的紀錄就會即時同步。</p>
+        <button class="btn pri" id="newGroupBtn" style="height:44px">建立共用名單</button>
+        <div class="row" style="margin-top:8px;gap:8px"><input class="in" id="joinCode" placeholder="或輸入對方的群組代碼" autocomplete="off"><button class="btn" id="joinBtn" style="flex:none;height:44px">加入</button></div></div>
+    </div>
+    <p class="hint" style="margin:0 0 12px">也可以用檔案備份或交換。匯入會合併，不會蓋掉原本的紀錄。</p>
     <button class="btn" id="expBtn">⬇ 匯出 JSON 檔（傳給朋友 / 備份）</button>
     <button class="btn" id="expMine">⬇ 只匯出我標記的</button>
     <button class="btn" id="copyBtn">複製 JSON 文字（貼到 LINE）</button>
@@ -400,7 +410,7 @@ $('#saveBtn').onclick=()=>{
  Object.assign(draft,{name,addr:$('#fAddr').value.trim(),price:$('#fPrice').value.trim(),note:$('#fNote').value.trim(),by:$('#fBy').value.trim(),updated:Date.now()});
  if(draft.by&&!myName){myName=draft.by;store.set(NAMEKEY,myName)}
  const i=recs.findIndex(r=>r.id===draft.id);if(i>=0)recs[i]=draft;else recs.push(draft);
- save();const id=draft.id;closeSheets();
+ save();cloudPut(draft);const id=draft.id;closeSheets();
  if(!match(draft)){filter='all';who='';query='';$('#q').value=''}
  render();toast('已儲存');setTimeout(()=>markers[id]&&markers[id].openPopup(),50);
 };
@@ -413,7 +423,7 @@ $('#addBtn').onclick=()=>{const c=me?{lat:me.lat,lng:me.lng}:map.getCenter();if(
 map.getContainer().addEventListener('click',e=>{
  const ed=e.target.closest('[data-edit]'),de=e.target.closest('[data-del]');
  if(ed){const r=recs.find(x=>x.id===ed.dataset.edit);if(r)openForm(r)}
- if(de){const btn=de;if(btn.dataset.sure){recs=recs.filter(x=>x.id!==btn.dataset.del);save();map.closePopup();render();toast('已刪除')}else{btn.dataset.sure=1;btn.textContent='再按一次確定刪除'}}
+ if(de){const btn=de;if(btn.dataset.sure){recs=recs.filter(x=>x.id!==btn.dataset.del);save();cloudDel(btn.dataset.del);map.closePopup();render();toast('已刪除')}else{btn.dataset.sure=1;btn.textContent='再按一次確定刪除'}}
 });
 
 /* filters & search */
@@ -497,13 +507,53 @@ function importText(txt){
   if(!x||!x.name||!isFinite(lat)||!isFinite(lng)||!LV[x.lv]){skip++;continue}
   const r={id:String(x.id||uid()),name:String(x.name).slice(0,120),addr:String(x.addr||'').slice(0,200),lat,lng,lv:x.lv,stars:Math.max(0,Math.min(5,parseInt(x.stars)||0)),price:String(x.price||'').slice(0,12),note:String(x.note||'').slice(0,2000),by:String(x.by||d.exportedBy||'').slice(0,40),date:String(x.date||'').slice(0,10),updated:+x.updated||Date.now(),osm:x.osm?String(x.osm):undefined,gurl:typeof x.gurl==='string'&&/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)/.test(x.gurl)?x.gurl:undefined};
   const i=recs.findIndex(y=>y.id===r.id||(y.name===r.name&&y.by===r.by&&Math.abs(y.lat-r.lat)<2e-4&&Math.abs(y.lng-r.lng)<2e-4));
-  if(i<0){recs.push(r);add++}else if(r.updated>(recs[i].updated||0)){recs[i]={...r,id:recs[i].id};upd++}else skip++;
+  if(i<0){recs.push(r);cloudPut(r);add++}else if(r.updated>(recs[i].updated||0)){recs[i]={...r,id:recs[i].id};cloudPut(recs[i]);upd++}else skip++;
  }
  save();filter='all';who='';render();closeSheets();
  toast(`匯入完成：新增 ${add}、更新 ${upd}、略過 ${skip}`,3500);
  const ll=recs.map(r=>[r.lat,r.lng]);if(add&&ll.length)map.fitBounds(ll,{padding:[60,60],maxZoom:16});
 }
-$('#wipeBtn').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='確定？會刪掉全部 '+recs.length+' 筆，再按一次';return}recs=[];save();render();closeSheets();b.dataset.sure='';b.textContent='清空全部紀錄';toast('已清空')};
+$('#wipeBtn').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='確定？會刪掉全部 '+recs.length+' 筆，再按一次';return}recs.forEach(r=>cloudDel(r.id));recs=[];save();render();closeSheets();b.dataset.sure='';syncUI();toast('已清空')};
+
+/* ---------- cloud sync (Firebase) ---------- */
+const FB={apiKey:"AIzaSyCr6_1Z8W0GdNbTgniwvm9l-XUQ1iLPtIA",authDomain:"food-map-517718.firebaseapp.com",projectId:"food-map-517718",storageBucket:"food-map-517718.firebasestorage.app",messagingSenderId:"209817053267",appId:"1:209817053267:web:3ae827f60138d5c9afbea6"};
+const V='10.12.2';
+let group=store.get('foodmap.group',''), fs=null, unsub=null;
+const clean=r=>{const o={};for(const k of ['id','name','addr','lat','lng','lv','stars','price','note','by','date','updated','pid','gurl'])if(r[k]!==undefined&&r[k]!==null&&r[k]!=='')o[k]=r[k];o.lat=+o.lat;o.lng=+o.lng;return o};
+const syncTag=t=>{const g=$('#syncTag');g.style.display=t?'block':'none';g.textContent=t||''};
+async function fbInit(){
+ if(fs)return fs;
+ const [app,auth,db]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
+ const a=app.initializeApp(FB);await auth.signInAnonymously(auth.getAuth(a));
+ fs={db:db.getFirestore(a),...db};return fs;
+}
+async function connect(code,mergeLocal){
+ syncTag('☁ 連線中…');
+ try{
+  const f=await fbInit();if(unsub)unsub();
+  const col=f.collection(f.db,'groups',code,'places');
+  if(mergeLocal&&recs.length){const snap=await f.getDocs(col);const have=new Set(snap.docs.map(d=>d.id));
+   await Promise.all(recs.filter(r=>!have.has(r.id)).map(r=>f.setDoc(f.doc(col,r.id),clean(r))))}
+  let first=true;
+  unsub=f.onSnapshot(col,snap=>{
+   recs=snap.docs.map(d=>({...d.data(),id:d.id}));save();render();
+   syncTag('☁ 已同步 '+recs.length+' 間');
+   if(first&&recs.length&&!me)map.fitBounds(recs.map(r=>[r.lat,r.lng]),{padding:[60,60],maxZoom:16});first=false;
+  },err=>{syncTag('☁ 同步失敗');toast('同步失敗：'+err.code,4000)});
+  group=code;store.set('foodmap.group',code);syncUI();
+ }catch(e){console.error(e);syncTag('☁ 連線失敗');toast('連線失敗，請檢查網路',4000)}
+}
+const cloudPut=r=>{if(group&&fs)fs.setDoc(fs.doc(fs.db,'groups',group,'places',r.id),clean(r)).catch(e=>toast('上傳失敗：'+e.code))};
+const cloudDel=id=>{if(group&&fs)fs.deleteDoc(fs.doc(fs.db,'groups',group,'places',id)).catch(e=>toast('刪除失敗：'+e.code))};
+function syncUI(){$('#syncOn').style.display=group?'block':'none';$('#syncOff').style.display=group?'none':'block';$('#syncCode').textContent=group;
+ $('#wipeBtn').textContent=group?'清空全部紀錄（雙方都會消失）':'清空全部紀錄'}
+const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=crypto.getRandomValues(new Uint8Array(12));for(const x of r)s+=a[x%a.length];return s};
+$('#newGroupBtn').onclick=async()=>{await connect(newCode(),true);toast('已建立，按「複製邀請連結」傳給對方',4000)};
+$('#joinBtn').onclick=()=>{const c=$('#joinCode').value.trim().replace(/.*#g=/,'');if(!/^[A-Za-z0-9_-]{8,64}$/.test(c)){toast('代碼格式不對');return}connect(c,true);toast('已加入共用名單')};
+$('#inviteBtn').onclick=async()=>{const u=location.origin+location.pathname+'#g='+group;try{await navigator.clipboard.writeText('一起用美食避雷地圖！點這個連結加入共用名單：\n'+u);toast('已複製，貼到 LINE 傳給對方')}catch(e){toast('複製失敗，代碼是 '+group,5000)}};
+$('#leaveBtn').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='確定離開？（紀錄會留一份在這支手機）';return}if(unsub)unsub();unsub=null;group='';store.set('foodmap.group','');b.dataset.sure='';b.textContent='離開共用';syncUI();syncTag('');toast('已離開共用')};
+syncUI();
+{const m=location.hash.match(/^#g=([A-Za-z0-9_-]{8,64})$/);if(m){history.replaceState(null,'',location.pathname);if(m[1]!==group){connect(m[1],true);toast('已加入共用名單',3500)}else connect(group,false)}else if(group)connect(group,false)}
 
 /* start */
 render();
