@@ -230,9 +230,9 @@ const save=()=>store.set(KEY,recs);
 
 /* ---------- map ---------- */
 const map=L.map('map',{zoomControl:false,attributionControl:true,tap:true}).setView([24.1477,120.6736],13);
-const voyager=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(map);
-const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
-L.control.layers({'街道（預設）':voyager,'OSM 詳細':osm},null,{position:'bottomright'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri'});
+L.control.layers({'街道（中文）':osm,'街道（簡潔）':esri},null,{position:'bottomright'}).addTo(map);
 const layer=L.layerGroup().addTo(map);
 const markers={};
 
