@@ -306,7 +306,7 @@ $('#locBtn').onclick=()=>{if(me){follow=true;map.setView([me.lat,me.lng],Math.ma
 
 /* ---------- search + address ---------- */
 async function findPlace(q,lat,lng){
- const pa=p=>{const x=p.properties||{};const parts=[];[x.state,x.county,x.city,x.district,x.locality,x.street].forEach(v=>{if(v&&!parts.includes(v)&&v!=='臺灣'&&v!=='台灣')parts.push(v)});if(x.housenumber)parts.push(hn(x.housenumber));return parts.join('')};
+ const pa=p=>{const x=p.properties||{};const parts=[];[x.state,x.county,x.city,x.district,x.street].forEach(v=>{if(v&&!parts.includes(v)&&!/^(臺灣|台灣|臺灣省|台灣省)$/.test(v)&&!/[里村]$/.test(v))parts.push(v)});if(x.housenumber)parts.push(hn(x.housenumber));return parts.join('')};
  let out=[];
  try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${lat}&lon=${lng}&limit=10&location_bias_scale=0.5`);
   if(r.ok){const j=await r.json();out=(j.features||[]).filter(f=>(f.properties||{}).countrycode==='TW'||!(f.properties||{}).countrycode).map(f=>{const x=f.properties,[lo,la]=f.geometry.coordinates;return{name:x.name||q,lat:la,lng:lo,addr:pa(f),kind:x.osm_value||'',d:dist(lat,lng,la,lo)}})}}catch(e){}
