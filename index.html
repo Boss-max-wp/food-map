@@ -324,7 +324,14 @@ $('#locBtn').onclick=()=>{if(me&&map){follow=true;map.panTo(me);if(map.getZoom()
 async function findPlace(q,lat,lng){
  try{const {places}=await PlaceCls.searchByText({textQuery:q,fields:['id','displayName','formattedAddress','location'],locationBias:{center:{lat,lng},radius:30000},language:'zh-TW',region:'tw',maxResultCount:10});
   return (places||[]).map(p=>{const L=ll(p.location);return{name:p.displayName||q,lat:L.lat,lng:L.lng,addr:cleanAddr(p.formattedAddress),pid:p.id,d:dist(lat,lng,L.lat,L.lng)}});
- }catch(e){console.warn(e);toast('Google 搜尋失敗：'+(e.message||'').slice(0,60),4000);return[]}
+ }catch(e){console.warn(e);return freeFind(q,lat,lng)}
+}
+async function freeFind(q,lat,lng){
+ const hn=h=>h?(/號$/.test(h)?h:h+'號'):'';
+ let out=[];
+ try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${lat}&lon=${lng}&limit=10&location_bias_scale=0.5`);
+  if(r.ok){const j=await r.json();out=(j.features||[]).filter(f=>(f.properties||{}).countrycode==='TW').map(f=>{const x=f.properties,[lo,la]=f.geometry.coordinates;const parts=[];[x.state,x.county,x.city,x.district,x.street].forEach(v=>{if(v&&!parts.includes(v)&&!/^(臺灣|台灣|臺灣省|台灣省)$/.test(v)&&!/[里村]$/.test(v))parts.push(v)});if(x.housenumber)parts.push(hn(x.housenumber));return{name:x.name||q,lat:la,lng:lo,addr:parts.join(''),d:dist(lat,lng,la,lo)}})}}catch(e){}
+ return out.sort((a,b)=>a.d-b.d);
 }
 async function placeById(id){
  const p=new PlaceCls({id,requestedLanguage:'zh-TW'});
@@ -439,7 +446,7 @@ function showPick(x){
  info.close();if(tmpMarker){tmpMarker.map=null;tmpMarker=null}
  const ex=recs.find(r=>r.pid&&r.pid===x.pid);
  map.panTo({lat:x.lat,lng:x.lng});if(map.getZoom()<17)map.setZoom(17);
- const box=el(`<div class="pp" style="max-width:250px"><h3>${esc(x.name)}</h3><div class="meta">${esc(x.addr||'')}</div>
+ const box=el(`<div class="pp" style="max-width:250px"><h3>${esc(x.name||'這間店')}</h3><div class="meta">${esc(x.addr||'')}</div>
   <div class="acts">${ex?`<button class="btn pri" data-open="${esc(ex.id)}">看我的紀錄</button>`:`<button class="btn pri" data-add>＋ 記錄這間</button>`}
   <a class="btn" href="${esc(gmaps(x))}" target="_blank" rel="noopener">Google 頁面</a></div></div>`);
  box.querySelector('[data-add]')?.addEventListener('click',()=>{pre=x;openForm(null,x.lat,x.lng)});
@@ -470,7 +477,7 @@ async function searchAll(){
  $('#placeRes').innerHTML='<li class="empty" style="display:block"><span class="spin"></span> 在 Google 地圖上搜尋…</li>';
  placeHits=await findPlace(q,c.lat,c.lng);
  if($('#q').value.trim()!==q)return;
- $('#placeRes').innerHTML=`<li style="cursor:default;display:block;padding:14px 0 4px;font-weight:700">Google 地圖上的店家（點了就能記錄）</li>`+(placeHits.length?placeHits.map((x,i)=>`<li data-p="${i}"><svg width="26" height="34" viewBox="0 0 32 42" style="flex:none"><path d="${PIN}" fill="#ea4335"/><circle cx="16" cy="15.5" r="5" fill="#fff"/></svg><div class="t"><b>${esc(x.name)}</b><div class="s">${esc(x.addr)} · ${fmtD(x.d)}</div></div></li>`).join(''):'<li style="cursor:default;display:block;color:#5f6368">Google 上也找不到，換個關鍵字，或直接點地圖放圖釘</li>');
+ $('#placeRes').innerHTML=`<li style="cursor:default;display:block;padding:14px 0 4px;font-weight:700">搜尋結果（點了就能記錄）</li>`+(placeHits.length?placeHits.map((x,i)=>`<li data-p="${i}"><svg width="26" height="34" viewBox="0 0 32 42" style="flex:none"><path d="${PIN}" fill="#ea4335"/><circle cx="16" cy="15.5" r="5" fill="#fff"/></svg><div class="t"><b>${esc(x.name)}</b><div class="s">${esc(x.addr)} · ${fmtD(x.d)}</div></div></li>`).join(''):'<li style="cursor:default;display:block;color:#5f6368">Google 上也找不到，換個關鍵字，或直接點地圖放圖釘</li>');
 }
 $('#placeRes').onclick=e=>{const li=e.target.closest('[data-p]');if(!li)return;closeSheets(true);showPick(placeHits[+li.dataset.p])};
 $('#listBar').onclick=()=>{$('#placeRes').innerHTML='';openSheet('#listSheet')};
@@ -565,7 +572,9 @@ render();startGPS();
     try{const x=await placeById(e.placeId);
      if(document.body.classList.contains('placing')&&placing){applyPlace(x);endPlace();openSheet('#formSheet');placing=null;return}
      if(document.body.classList.contains('placing')){endPlace()}
-     showPick(x)}catch(err){toast('讀取店家失敗')}
+     showPick(x)}catch(err){
+     const p=ll(e.latLng);let addr='';try{addr=(await reverse(p.lat,p.lng)).addr}catch(_){}
+     showPick({name:'',addr,lat:p.lat,lng:p.lng})}
     return}
    const p=ll(e.latLng);
    if(document.body.classList.contains('placing')){tmpMarker.position=p;return}
