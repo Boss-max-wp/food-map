@@ -125,7 +125,7 @@ body.placing #addBtn,body.placing #listBar,body.placing #menuBtn,body.placing #l
 <div id="top">
   <div class="search">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="#5f6368"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
-    <input id="q" type="search" placeholder="搜尋店名（按 Enter 也搜地圖）" autocomplete="off">
+    <input id="q" type="search" placeholder="搜尋店名，或貼上 Google Maps 分享" autocomplete="off">
     <button class="ibtn" id="clearQ" aria-label="清除" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button>
   </div>
   <div class="chips" id="chips"></div>
@@ -146,7 +146,7 @@ body.placing #addBtn,body.placing #listBar,body.placing #menuBtn,body.placing #l
   <header><h2 id="formTitle">新增紀錄</h2><button class="ibtn" data-close aria-label="關閉"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button></header>
   <div class="body">
     <label class="f" for="fName">店名（含分店）</label>
-    <div class="row" style="gap:8px"><input class="in" id="fName" placeholder="例：鼎泰豐 台中新光店" style="flex:1"><button class="btn" id="findBtn" type="button" style="flex:none;height:44px">搜尋定位</button></div>
+    <div class="row" style="gap:8px"><input class="in" id="fName" placeholder="店名，或貼上 Google Maps 分享" style="flex:1"><button class="btn" id="findBtn" type="button" style="flex:none;height:44px">搜尋定位</button></div>
     <div class="near" id="near" style="display:none;margin-top:8px">
       <div class="h"><span id="nearH">搜尋結果（點一下就定位到那間）</span><span id="nearR"></span></div>
       <ul id="nearList"></ul>
@@ -240,7 +240,7 @@ const pinIcon=lv=>L.divIcon({className:'pin',iconSize:[32,42],iconAnchor:[16,41]
  html:`<svg width="32" height="42" viewBox="0 0 32 42"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1z" fill="${LV[lv].c}" stroke="#fff" stroke-width="2"/>${GLYPH[lv]}</svg>`});
 const tmpIcon=L.divIcon({className:'pin tmp',iconSize:[28,38],iconAnchor:[14,37],html:'<svg width="28" height="38" viewBox="0 0 32 42"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1z" fill="#5f6368" stroke="#fff" stroke-width="2"/><circle cx="16" cy="15.5" r="5" fill="#fff"/></svg>'});
 
-const gmaps=r=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.name,r.addr].filter(Boolean).join(' '));
+const gmaps=r=>r.gurl||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([r.name,r.addr].filter(Boolean).join(' '));
 
 function popupHtml(r){
  const d=me?' · 距離 '+fmtD(dist(me.lat,me.lng,r.lat,r.lng)):'';
@@ -249,7 +249,7 @@ function popupHtml(r){
  <div class="meta">${r.price?'人均 $'+esc(r.price)+' · ':''}標記人：${esc(r.by||'—')} · ${esc(r.date||'')}${d}</div>
  ${r.note?`<div class="note">${esc(r.note)}</div>`:''}
  <div class="meta">${esc(r.addr||'（無地址）')}</div>
- <div class="acts"><a class="btn pri" href="${esc(gmaps(r))}" target="_blank" rel="noopener">在 Google Maps 開啟</a>
+ <div class="acts"><a class="btn pri" href="${esc(gmaps(r))}" target="_blank" rel="noopener">${r.gurl?'開啟 Google 店家頁':'在 Google Maps 開啟'}</a>
  <button class="btn" data-edit="${esc(r.id)}">編輯</button><button class="btn danger" data-del="${esc(r.id)}">刪除</button></div></div>`;
 }
 function match(r){
@@ -365,7 +365,7 @@ function openForm(rec,lat,lng){
  $('#fName').value=draft.name||'';$('#fAddr').value=draft.addr||'';$('#fPrice').value=draft.price||'';$('#fNote').value=draft.note||'';$('#fBy').value=draft.by||'';
  $('#addrHint').textContent='';$('#near').style.display='none';lvl(draft.lv);stars(draft.stars||0);coordHint();
  openSheet('#formSheet');
- if(!rec&&pre){$('#fName').value=pre.name;if(pre.addr)$('#fAddr').value=pre.addr}pre=null;
+ if(!rec&&pre){$('#fName').value=pre.name||'';if(pre.addr)$('#fAddr').value=pre.addr;if(pre.gurl)draft.gurl=pre.gurl}pre=null;
  if(!rec)fillAddr(draft.lat,draft.lng,false);
 }
 const coordHint=()=>$('#coordHint').textContent=`圖釘座標 ${(+draft.lat).toFixed(6)}, ${(+draft.lng).toFixed(6)}`;
@@ -374,6 +374,7 @@ async function fillAddr(lat,lng,force){
  try{const g=await reverse(lat,lng);if(my!==req)return;if(force||!$('#fAddr').value)$('#fAddr').value=g.addr;$('#addrHint').textContent=g.exact?'已帶入門牌地址':'地圖上這裡沒有精確門牌，可以自己補上號碼'}
  catch(e){if(my===req)$('#addrHint').textContent='地址反查失敗，可手動輸入'}
 }
+$('#fName').addEventListener('input',e=>{const sh=parseShare(e.target.value);if(sh){e.target.value=sh.name||'';useShare(sh)}});
 $('#moveBtn').onclick=()=>startPlace(draft.lat,draft.lng,draft);
 $('#findBtn').onclick=async()=>{
  const q=$('#fName').value.trim();if(!q){toast('先輸入店名');$('#fName').focus();return}
@@ -421,14 +422,48 @@ $('#chips').addEventListener('change',e=>{if(e.target.id==='whoSel'){who=e.targe
 let qt;$('#q').addEventListener('input',e=>{query=e.target.value.trim();$('#clearQ').style.display=query?'grid':'none';clearTimeout(qt);qt=setTimeout(()=>{render();fitVisible()},250)});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur();searchAll()}});
 let placeHits=[];
+const GURL=/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.[a-z.]+\/maps)\S*/i;
+function parseShare(t){
+ const m=t.match(GURL);if(!m)return null;
+ const url=m[0];let rest=t.replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim();
+ let lat=null,lng=null,c=url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||url.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+ if(c){lat=+c[1];lng=+c[2]}
+ const am=rest.match(/(\d{3,6}\s*)?(?:臺灣|台灣)?\S{0,3}?[臺台]?\S{1,3}[市縣]\S*?\d+(?:之\d+)?號(?:\S*?樓)?/);
+ let addr=am?am[0].trim():'';
+ let name=(am?rest.replace(am[0],' '):rest).split(/[·・|\n]/).map(x=>x.trim()).filter(x=>x&&!/^[\d.]+\s*(★|顆星)?$/.test(x))[0]||'';
+ name=name.replace(/\s*[-–]\s*Google\s*(地圖|Maps)\s*$/i,'').trim();
+ if(!name){const n=url.match(/\/place\/([^/@]+)/);if(n)name=decodeURIComponent(n[1].replace(/\+/g,' '))}
+ return {url,name,addr,lat,lng};
+}
+async function geocodeAddr(addr){
+ const clean=addr.replace(/^\d{3,6}\s*/,'').replace(/^(臺灣|台灣)/,'');
+ const tries=[clean,clean.replace(/\d+(之\d+)?號.*$/,'')].filter((v,i,a)=>v&&a.indexOf(v)===i);
+ for(const q of tries){try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&countrycodes=tw&limit=1&accept-language=zh-TW`);if(r.ok){const j=await r.json();if(j[0])return{lat:+j[0].lat,lng:+j[0].lon,exact:q===clean}}}catch(e){}
+  try{const p=await findPlace(q,24.15,120.67);if(p[0])return{lat:p[0].lat,lng:p[0].lng,exact:false}}catch(e){}}
+ return null;
+}
+async function useShare(sh){
+ toast('讀取 Google Maps 分享中…');
+ let pos=sh.lat!=null?{lat:sh.lat,lng:sh.lng,exact:true}:(sh.addr?await geocodeAddr(sh.addr):null);
+ const c=pos||me||map.getCenter();
+ if(draft&&$('#formSheet').classList.contains('open')){
+  if(sh.name)$('#fName').value=sh.name;if(sh.addr)$('#fAddr').value=sh.addr;draft.gurl=sh.url;
+  draft.lat=c.lat;draft.lng=c.lng;coordHint();
+  startPlace(c.lat,c.lng,draft);
+ }else{
+  startPlace(c.lat,c.lng);pre={name:sh.name,addr:sh.addr,gurl:sh.url};
+ }
+ toast(pos&&pos.exact?'已定位到這間店，確認圖釘位置後按「就是這裡」':'已帶入店名，圖釘在大概位置，請拖到店門口',4000);
+}
 async function searchAll(){
  const q=$('#q').value.trim();if(!q)return;
+ const sh=parseShare(q);if(sh){$('#q').value='';query='';$('#clearQ').style.display='none';render();useShare(sh);return}
  const c=me||map.getCenter();
  openSheet('#listSheet');
  $('#placeRes').innerHTML='<li class="empty" style="display:block"><span class="spin"></span> 搜尋地圖上的店家…</li>';
  placeHits=await findPlace(q,c.lat,c.lng);
  if($('#q').value.trim()!==q)return;
- $('#placeRes').innerHTML=`<li style="cursor:default;display:block;padding:14px 0 4px;font-weight:700">地圖上的店家（點了就能新增）</li>`+(placeHits.length?placeHits.map((x,i)=>`<li data-p="${i}"><svg width="26" height="34" viewBox="0 0 32 42" style="flex:none"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1z" fill="#5f6368"/><circle cx="16" cy="15.5" r="5" fill="#fff"/></svg><div class="t"><b>${esc(x.name)}</b><div class="s">${esc(x.addr||x.kind)} · ${fmtD(x.d)}</div></div></li>`).join(''):'<li style="cursor:default;display:block;color:#5f6368">地圖資料裡找不到，直接點地圖把圖釘放在店門口就好</li>');
+ $('#placeRes').innerHTML=`<li style="cursor:default;display:block;padding:14px 0 4px;font-weight:700">地圖上的店家（點了就能新增）</li>`+(placeHits.length?placeHits.map((x,i)=>`<li data-p="${i}"><svg width="26" height="34" viewBox="0 0 32 42" style="flex:none"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1z" fill="#5f6368"/><circle cx="16" cy="15.5" r="5" fill="#fff"/></svg><div class="t"><b>${esc(x.name)}</b><div class="s">${esc(x.addr||x.kind)} · ${fmtD(x.d)}</div></div></li>`).join(''):'<li style="cursor:default;display:block;color:#5f6368;line-height:1.7">免費地圖資料裡找不到這間。<br><b>最準的做法：</b>打開 Google Maps 搜這間店 → 按「分享」→「複製」→ 回來貼在上面的搜尋框按 Enter，店名、地址、分店都會自動帶入。<br>或直接點地圖，把圖釘放在店門口。</li>');
 }
 $('#placeRes').onclick=e=>{const li=e.target.closest('[data-p]');if(!li)return;const x=placeHits[+li.dataset.p];
  startPlace(x.lat,x.lng);pre={name:x.name,addr:/號/.test(x.addr)?x.addr:''}};
@@ -460,7 +495,7 @@ function importText(txt){
  for(const x of arr){
   const lat=+x.lat,lng=+x.lng;
   if(!x||!x.name||!isFinite(lat)||!isFinite(lng)||!LV[x.lv]){skip++;continue}
-  const r={id:String(x.id||uid()),name:String(x.name).slice(0,120),addr:String(x.addr||'').slice(0,200),lat,lng,lv:x.lv,stars:Math.max(0,Math.min(5,parseInt(x.stars)||0)),price:String(x.price||'').slice(0,12),note:String(x.note||'').slice(0,2000),by:String(x.by||d.exportedBy||'').slice(0,40),date:String(x.date||'').slice(0,10),updated:+x.updated||Date.now(),osm:x.osm?String(x.osm):undefined};
+  const r={id:String(x.id||uid()),name:String(x.name).slice(0,120),addr:String(x.addr||'').slice(0,200),lat,lng,lv:x.lv,stars:Math.max(0,Math.min(5,parseInt(x.stars)||0)),price:String(x.price||'').slice(0,12),note:String(x.note||'').slice(0,2000),by:String(x.by||d.exportedBy||'').slice(0,40),date:String(x.date||'').slice(0,10),updated:+x.updated||Date.now(),osm:x.osm?String(x.osm):undefined,gurl:typeof x.gurl==='string'&&/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)/.test(x.gurl)?x.gurl:undefined};
   const i=recs.findIndex(y=>y.id===r.id||(y.name===r.name&&y.by===r.by&&Math.abs(y.lat-r.lat)<2e-4&&Math.abs(y.lng-r.lng)<2e-4));
   if(i<0){recs.push(r);add++}else if(r.updated>(recs[i].updated||0)){recs[i]={...r,id:recs[i].id};upd++}else skip++;
  }
