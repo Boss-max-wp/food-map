@@ -125,7 +125,7 @@ body.placing #addBtn,body.placing #listBar,body.placing #menuBtn,body.placing #l
 <div id="top">
   <div class="search">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="#5f6368"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
-    <input id="q" type="search" placeholder="搜尋店名、地址、筆記、標記人" autocomplete="off">
+    <input id="q" type="search" placeholder="搜尋店名（按 Enter 也搜地圖）" autocomplete="off">
     <button class="ibtn" id="clearQ" aria-label="清除" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button>
   </div>
   <div class="chips" id="chips"></div>
@@ -178,7 +178,7 @@ body.placing #addBtn,body.placing #listBar,body.placing #menuBtn,body.placing #l
 <section class="sheet" id="listSheet">
   <div class="grab"></div>
   <header><h2 id="listTitle">我的紀錄</h2><button class="ibtn" data-close aria-label="關閉"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg></button></header>
-  <div class="body"><ul class="list" id="list"></ul></div>
+  <div class="body"><ul class="list" id="list"></ul><ul class="list" id="placeRes"></ul></div>
 </section>
 
 <!-- data sheet -->
@@ -335,7 +335,7 @@ async function reverse(lat,lng){
 }
 
 /* ---------- form ---------- */
-let draft=null, tmpMarker=null, req=0, placing=null;
+let draft=null, tmpMarker=null, req=0, placing=null, pre=null;
 function stars(n){$('#fStars').innerHTML=[1,2,3,4,5].map(i=>`<button type="button" data-s="${i}" class="${i<=n?'on':''}" aria-label="${i} 星">★</button>`).join('');draft.stars=n}
 function lvl(v){draft.lv=v;document.querySelectorAll('#fLvl button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 function openSheet(id){closeSheets(true);$('#scrim').classList.add('open');$(id).classList.add('open')}
@@ -351,7 +351,7 @@ function startPlace(lat,lng,d){
  document.body.classList.add('placing');$('#placeBar').classList.add('open');
 }
 function endPlace(){document.body.classList.remove('placing');$('#placeBar').classList.remove('open')}
-$('#placeCancel').onclick=()=>{endPlace();if(placing){openSheet('#formSheet');setTmp(placing.lat,placing.lng)}else{if(tmpMarker)map.removeLayer(tmpMarker);tmpMarker=null}placing=null};
+$('#placeCancel').onclick=()=>{endPlace();pre=null;if(placing){openSheet('#formSheet');setTmp(placing.lat,placing.lng)}else{if(tmpMarker)map.removeLayer(tmpMarker);tmpMarker=null}placing=null};
 $('#placeOk').onclick=()=>{const p=tmpMarker.getLatLng();endPlace();
  if(placing){const moved=dist(placing.lat,placing.lng,p.lat,p.lng)>3;draft.lat=p.lat;draft.lng=p.lng;coordHint();openSheet('#formSheet');if(moved)fillAddr(p.lat,p.lng,true)}
  else openForm(null,p.lat,p.lng);placing=null};
@@ -365,6 +365,7 @@ function openForm(rec,lat,lng){
  $('#fName').value=draft.name||'';$('#fAddr').value=draft.addr||'';$('#fPrice').value=draft.price||'';$('#fNote').value=draft.note||'';$('#fBy').value=draft.by||'';
  $('#addrHint').textContent='';$('#near').style.display='none';lvl(draft.lv);stars(draft.stars||0);coordHint();
  openSheet('#formSheet');
+ if(!rec&&pre){$('#fName').value=pre.name;if(pre.addr)$('#fAddr').value=pre.addr}pre=null;
  if(!rec)fillAddr(draft.lat,draft.lng,false);
 }
 const coordHint=()=>$('#coordHint').textContent=`圖釘座標 ${(+draft.lat).toFixed(6)}, ${(+draft.lng).toFixed(6)}`;
@@ -418,10 +419,22 @@ map.getContainer().addEventListener('click',e=>{
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;render()}});
 $('#chips').addEventListener('change',e=>{if(e.target.id==='whoSel'){who=e.target.value;render()}});
 let qt;$('#q').addEventListener('input',e=>{query=e.target.value.trim();$('#clearQ').style.display=query?'grid':'none';clearTimeout(qt);qt=setTimeout(()=>{render();fitVisible()},250)});
-$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur();openSheet('#listSheet')}});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.target.blur();searchAll()}});
+let placeHits=[];
+async function searchAll(){
+ const q=$('#q').value.trim();if(!q)return;
+ const c=me||map.getCenter();
+ openSheet('#listSheet');
+ $('#placeRes').innerHTML='<li class="empty" style="display:block"><span class="spin"></span> 搜尋地圖上的店家…</li>';
+ placeHits=await findPlace(q,c.lat,c.lng);
+ if($('#q').value.trim()!==q)return;
+ $('#placeRes').innerHTML=`<li style="cursor:default;display:block;padding:14px 0 4px;font-weight:700">地圖上的店家（點了就能新增）</li>`+(placeHits.length?placeHits.map((x,i)=>`<li data-p="${i}"><svg width="26" height="34" viewBox="0 0 32 42" style="flex:none"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1z" fill="#5f6368"/><circle cx="16" cy="15.5" r="5" fill="#fff"/></svg><div class="t"><b>${esc(x.name)}</b><div class="s">${esc(x.addr||x.kind)} · ${fmtD(x.d)}</div></div></li>`).join(''):'<li style="cursor:default;display:block;color:#5f6368">地圖資料裡找不到，直接點地圖把圖釘放在店門口就好</li>');
+}
+$('#placeRes').onclick=e=>{const li=e.target.closest('[data-p]');if(!li)return;const x=placeHits[+li.dataset.p];
+ startPlace(x.lat,x.lng);pre={name:x.name,addr:/號/.test(x.addr)?x.addr:''}};
 $('#clearQ').onclick=()=>{$('#q').value='';query='';$('#clearQ').style.display='none';render()};
 function fitVisible(){if(!query)return;const ll=Object.values(markers).map(m=>m.getLatLng());if(ll.length===1)map.setView(ll[0],17);else if(ll.length)map.fitBounds(L.latLngBounds(ll),{padding:[60,60],maxZoom:17})}
-$('#listBar').onclick=()=>openSheet('#listSheet');
+$('#listBar').onclick=()=>{$('#placeRes').innerHTML='';openSheet('#listSheet')};
 $('#list').onclick=e=>{const li=e.target.closest('[data-go]');if(!li)return;const m=markers[li.dataset.go];closeSheets();if(m){follow=false;map.setView(m.getLatLng(),18);setTimeout(()=>m.openPopup(),250)}};
 
 /* export / import */
