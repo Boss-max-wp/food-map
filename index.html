@@ -335,7 +335,7 @@ const MEALS=['早餐','午餐','下午茶','晚餐','宵夜'];
 const PIN='M16 1C7.7 1 1 7.6 1 15.8 1 27 16 41 16 41s15-14 15-25.2C31 7.6 24.3 1 16 1z';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cssUrl=u=>`url("${String(u).replace(/["\\\n]/g,'')}")`;
+const cssUrl=u=>`url('${String(u).replace(/['"\\\n<>]/g,'')}')`;
 const toast=(m,ms=2200)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('手機空間不足，存不進去');return false}}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
